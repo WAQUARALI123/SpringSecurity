@@ -4,7 +4,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -12,7 +11,6 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.provisioning.JdbcUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
@@ -24,9 +22,10 @@ import javax.sql.DataSource;
 public class SpringConfiguration {
 
     @Autowired
-    DataSource dataSource;
+    private DataSource dataSource;
+
     @Autowired
-    AuthTokenFilter authTokenFilter;
+    private AuthTokenFilter authTokenFilter;
 
     @Bean
     public AuthenticationManager authenticationManager(
@@ -38,28 +37,19 @@ public class SpringConfiguration {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 
         http.csrf(AbstractHttpConfigurer::disable)
-                .authorizeHttpRequests(authorizeRequest ->
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/user/**").hasAnyRole("USER", "ADMIN")
+                        .requestMatchers("/signin").permitAll()
+                        .anyRequest().authenticated()
+                );
 
-                authorizeRequest.requestMatchers("/admin/**").hasRole("ADMIN")
-                                .requestMatchers("/user/**").hasAnyRole("USER", "ADMIN")
-                        .requestMatchers("/singin").permitAll()
-                        .anyRequest().authenticated());
-       // http.httpBasic(Customizer.withDefaults());
-        http.addFilterBefore(authTokenFilter,
-                UsernamePasswordAuthenticationFilter.class);
+        http.addFilterBefore(
+                authTokenFilter,
+                UsernamePasswordAuthenticationFilter.class
+        );
+
         return http.build();
-
-
-//        http
-//                .authorizeHttpRequests(auth ->
-//
-//
-//                        auth.anyRequest().authenticated()
-//                )
-//                .httpBasic(Customizer.withDefaults());   // 👈 basic auth enable
-//
-//        return http.build();
-
     }
 
     @Bean
@@ -69,7 +59,6 @@ public class SpringConfiguration {
                 .password("{noop}password1")
                 .roles("USER")
                 .build();
-
 
         UserDetails user2 = User.withUsername("user2")
                 .password("{noop}password2")
@@ -81,23 +70,18 @@ public class SpringConfiguration {
                 .roles("ADMIN")
                 .build();
 
+        JdbcUserDetailsManager manager = new JdbcUserDetailsManager(dataSource);
 
-                JdbcUserDetailsManager userDetailsManager =new JdbcUserDetailsManager(dataSource);
-
-                if (!userDetailsManager.userExists(user1.getUsername())){
-                    userDetailsManager.createUser(user1);
-                }
-
-        if (!userDetailsManager.userExists(user2.getUsername())) {
-            userDetailsManager.createUser(user2);
+        if (!manager.userExists(user1.getUsername())) {
+            manager.createUser(user1);
+        }
+        if (!manager.userExists(user2.getUsername())) {
+            manager.createUser(user2);
+        }
+        if (!manager.userExists(admin.getUsername())) {
+            manager.createUser(admin);
         }
 
-        if (!userDetailsManager.userExists(admin.getUsername())) {
-            userDetailsManager.createUser(admin);
-        }
-        return userDetailsManager;
-
+        return manager;
     }
-
-
 }
