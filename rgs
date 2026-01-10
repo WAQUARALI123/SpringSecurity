@@ -1,0 +1,13 @@
+warning: in the working copy of 'src/main/java/com/spring/security/SpringSecurityApplication.java', LF will be replaced by CRLF the next time Git touches it
+[1mdiff --git a/src/main/java/com/spring/security/SpringSecurityApplication.java b/src/main/java/com/spring/security/SpringSecurityApplication.java[m
+[1mindex 198abe8..e585019 100644[m
+[1m--- a/src/main/java/com/spring/security/SpringSecurityApplication.java[m
+[1m+++ b/src/main/java/com/spring/security/SpringSecurityApplication.java[m
+[36m@@ -9,5 +9,4 @@[m [mpublic class           SpringSecurityApplication {[m
+ 	public static void main(String[] args) {[m
+ 		SpringApplication.run(SpringSecurityApplication.class, args);[m
+ 	}[m
+[31m-[m
+[31m-}[m
+[32m+[m[32m}[m
+\ No newline at end of file[m
